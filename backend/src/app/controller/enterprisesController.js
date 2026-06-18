@@ -1,4 +1,6 @@
 import { pool } from "../../db/database.js";
+import { CNPJ } from "../../utils/cnpj.js";
+
 class EnterprisesController {
   async index(req, res) {
     try {
@@ -19,7 +21,6 @@ class EnterprisesController {
 
       const result = await pool.query(
         `SELECT * FROM enterprise WHERE "id" = $1;`,
-
         [id],
       );
 
@@ -29,7 +30,59 @@ class EnterprisesController {
       return res.status(200).json(result.rows[0]);
     } catch (err) {
       console.error("Erro no metodo show (enterprise): ", err.message);
+      return res.status(500).json({ error: "Erro interno no servidor." });
+    }
+  }
 
+  async create(req, res) {
+    try {
+      const { name, cnpj, cep, street, number, complement, neighborhood } =
+        req.body;
+
+      if (!name || name.trim().length < 3)
+        return res
+          .status(400)
+          .json({ error: "Campo name inválido (mínimo 3 caracteres)" });
+
+      if (!cnpj || !CNPJ.isValid(cnpj.trim()))
+        return res.status(400).json({ error: "Campo CNPJ inválido" });
+
+      if (!cep || cep.trim().length !== 9)
+        return res.status(400).json({ error: "Campo CEP inválido" });
+
+      if (!street || street.trim().length < 3)
+        return res.status(400).json({ error: "Campo street inválido" });
+
+      if (!number || String(number).trim() === "")
+        return res.status(400).json({ error: "Campo number inválido" });
+
+      if (!neighborhood || neighborhood.trim().length < 3)
+        return res.status(400).json({ error: "Campo neighborhood inválido" });
+
+      const uuid = crypto.randomUUID();
+      const cleanedCNPJ = CNPJ.removeMascaraCNPJ(cnpj);
+      const cleanedCEP = cep.replace("-", "").trim();
+      const cleanComplement =
+        complement && complement.trim() !== "" ? complement.trim() : null;
+
+      const query =
+        "INSERT INTO enterprise (id, name, cnpj, cep, street, number, complement, neighborhood) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;";
+
+      const valuesEnterprise = [
+        uuid,
+        name.trim(),
+        cleanedCNPJ,
+        cleanedCEP,
+        street.trim(),
+        String(number).trim(),
+        cleanComplement,
+        neighborhood.trim(),
+      ];
+
+      const result = await pool.query(query, valuesEnterprise);
+      return res.status(201).json(result.rows[0]);
+    } catch (err) {
+      console.error("Erro no metodo create (enterprise): ", err.message);
       return res.status(500).json({ error: "Erro interno no servidor." });
     }
   }
