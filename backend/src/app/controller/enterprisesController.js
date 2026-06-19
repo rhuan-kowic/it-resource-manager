@@ -91,7 +91,8 @@ class EnterprisesController {
     try {
       const uuid = req.params.id;
 
-      if (!uuid) return res.status(400).json({ error: "Campo id inválido" });
+      if (!id || id.trim() === "")
+        return res.status(400).json({ error: "O parâmetro ID é obrigatório" });
 
       const result = await pool.query("DELETE FROM enterprise WHERE id = $1", [
         uuid.trim(),
@@ -105,6 +106,68 @@ class EnterprisesController {
       return res.status(204).send();
     } catch (err) {
       console.error("Erro no metodo destroy (enterprise): ", err.message);
+      return res.status(500).json({ error: "Erro interno no servidor." });
+    }
+  }
+
+  async update(req, res) {
+    try {
+      const { id } = req.params;
+      const { name, cep, street, number, complement, neighborhood } = req.body;
+
+      if (!id || id.trim() === "") {
+        return res.status(400).json({ error: "O parâmetro ID é obrigatório." });
+      }
+
+      if (!name || name.trim().length < 3)
+        return res
+          .status(400)
+          .json({ error: "Campo name inválido (mínimo 3 caracteres)" });
+
+      if (!cep || cep.trim().length !== 9)
+        return res.status(400).json({ error: "Campo CEP inválido" });
+
+      if (!street || street.trim().length < 3)
+        return res.status(400).json({ error: "Campo street inválido" });
+
+      if (!number || String(number).trim() === "")
+        return res.status(400).json({ error: "Campo number inválido" });
+
+      if (!neighborhood || neighborhood.trim().length < 3)
+        return res.status(400).json({ error: "Campo neighborhood inválido" });
+
+      const cleanedCEP = cep.replace("-", "").trim();
+      const cleanComplement =
+        complement && complement.trim() !== "" ? complement.trim() : null;
+
+      const query = `
+      UPDATE enterprise 
+      SET name = $1, cep = $2, street = $3, number = $4, complement = $5, neighborhood = $6
+      WHERE id = $7
+      RETURNING *;
+    `;
+
+      const valuesEnterprise = [
+        name.trim(),
+        cleanedCEP,
+        street.trim(),
+        String(number).trim(),
+        cleanComplement,
+        neighborhood.trim(),
+        id.trim(),
+      ];
+
+      const result = await pool.query(query, valuesEnterprise);
+
+      if (result.rowCount === 0) {
+        return res
+          .status(404)
+          .json({ error: "Empresa não encontrada para atualização." });
+      }
+
+      return res.status(200).json(result.rows[0]);
+    } catch (err) {
+      console.error("Erro no metodo update (enterprise): ", err.message);
       return res.status(500).json({ error: "Erro interno no servidor." });
     }
   }
