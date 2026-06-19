@@ -86,6 +86,28 @@ class EnterprisesController {
       return res.status(500).json({ error: "Erro interno no servidor." });
     }
   }
+
+  async destroy(req, res) {
+    try {
+      const uuid = req.params.id;
+
+      if (!uuid) return res.status(400).json({ error: "Campo id inválido" });
+
+      const result = await pool.query("DELETE FROM enterprise WHERE id = $1", [
+        uuid.trim(),
+      ]);
+
+      if (result.rowCount === 0)
+        return res
+          .status(404)
+          .json({ error: "Empresa não encontrada para exclusão." });
+
+      return res.status(204).send();
+    } catch (err) {
+      console.error("Erro no metodo destroy (enterprise): ", err.message);
+      return res.status(500).json({ error: "Erro interno no servidor." });
+    }
+  }
 }
 
 export const enterprisesController = new EnterprisesController();
