@@ -1,6 +1,12 @@
 import { pool } from "../../db/database.js";
 import { CNPJ } from "../../utils/cnpj.js";
 
+const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF',
+  'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
+  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS',
+  'RO', 'RR', 'SC', 'SP', 'SE', 'TO']
+
+
 class EnterprisesController {
   async index(req, res) {
     try {
@@ -36,7 +42,7 @@ class EnterprisesController {
 
   async create(req, res) {
     try {
-      const { name, cnpj, cep, street, number, complement, neighborhood } =
+      const { name, cnpj, cep, street, number, complement, neighborhood, city, state } =
         req.body;
 
       if (!name || name.trim().length < 3)
@@ -59,6 +65,12 @@ class EnterprisesController {
       if (!neighborhood || neighborhood.trim().length < 3)
         return res.status(400).json({ error: "Campo neighborhood inválido" });
 
+      if (!city || city.trim().length < 3)
+        return res.status(400).json({ error: "Campo city inválido" });
+
+      if (!state || !states.includes(state.trim().toUpperCase()))
+        return res.status(400).json({ error: "Campo state inválido" });
+
       const uuid = crypto.randomUUID();
       const cleanedCNPJ = CNPJ.removeMascaraCNPJ(cnpj);
       const cleanedCEP = cep.replace("-", "").trim();
@@ -66,7 +78,7 @@ class EnterprisesController {
         complement && complement.trim() !== "" ? complement.trim() : null;
 
       const query =
-        "INSERT INTO enterprise (id, name, cnpj, cep, street, number, complement, neighborhood) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;";
+        "INSERT INTO enterprise (id, name, cnpj, cep, street, number, complement, neighborhood, city, state) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;";
 
       const valuesEnterprise = [
         uuid,
@@ -77,6 +89,8 @@ class EnterprisesController {
         String(number).trim(),
         cleanComplement,
         neighborhood.trim(),
+        city.trim(),
+        state.trim().toUpperCase(),
       ];
 
       const result = await pool.query(query, valuesEnterprise);
@@ -91,7 +105,7 @@ class EnterprisesController {
     try {
       const uuid = req.params.id;
 
-      if (!id || id.trim() === "")
+      if (!uuid || uuid.trim() === "")
         return res.status(400).json({ error: "O parâmetro ID é obrigatório" });
 
       const result = await pool.query("DELETE FROM enterprise WHERE id = $1", [
