@@ -18,5 +18,5 @@ node_modules
 
 .editorconfig
 .gitattributes
-yarn.lock
 .env
+package-lock.json
