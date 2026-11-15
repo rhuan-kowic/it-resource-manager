@@ -1,5 +1,6 @@
 import { pool } from "../../db/database.js";
 import { CNPJ } from "../../utils/cnpj.js";
+import { isValidUUID } from "../../utils/uuid.js";
 
 const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF',
   'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
@@ -14,7 +15,7 @@ class EnterprisesController {
       res.json(result.rows);
     } catch (err) {
       console.log(err.message);
-      res.status(500).send("Server Error");
+      res.status(500).json({ error: "Erro interno no servidor." });
     }
   }
 
@@ -25,13 +26,17 @@ class EnterprisesController {
       if (!id || id.trim() === "")
         return res.status(400).json({ error: "O parâmetro ID é obrigatório." });
 
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ error: "Campo UUID inválido." })
+      }
+
       const result = await pool.query(
         `SELECT * FROM enterprise WHERE "id" = $1;`,
         [id],
       );
 
       if (result.rows.length === 0)
-        return res.status(400).json({ error: "Empresa não encontrada." });
+        return res.status(404).json({ error: "Empresa não encontrada." });
 
       return res.status(200).json(result.rows[0]);
     } catch (err) {
@@ -96,7 +101,10 @@ class EnterprisesController {
       const result = await pool.query(query, valuesEnterprise);
       return res.status(201).json(result.rows[0]);
     } catch (err) {
-      console.error("Erro no metodo create (enterprise): ", err.message);
+      console.error("Erro no metodo create (enterprise): ", err);
+      if (err.code === '23505') {
+        return res.status(409).json({ error: "CNPJ já cadastrado no sistema, informe outro CNPJ" })
+      }
       return res.status(500).json({ error: "Erro interno no servidor." });
     }
   }
@@ -107,6 +115,10 @@ class EnterprisesController {
 
       if (!uuid || uuid.trim() === "")
         return res.status(400).json({ error: "O parâmetro ID é obrigatório" });
+
+      if (!isValidUUID(uuid)) {
+        return res.status(400).json({ error: "Campo UUID inválido." })
+      }
 
       const result = await pool.query("DELETE FROM enterprise WHERE id = $1", [
         uuid.trim(),
@@ -131,6 +143,10 @@ class EnterprisesController {
 
       if (!id || id.trim() === "") {
         return res.status(400).json({ error: "O parâmetro ID é obrigatório." });
+      }
+
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ error: "Campo UUID inválido." })
       }
 
       if (!name || name.trim().length < 3)
