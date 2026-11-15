@@ -1,13 +1,15 @@
-CREATE DATABASE it_resource_manager;
-
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
-CREATE TYPE status_equipment AS ENUM (
+CREATE TYPE equipment_status AS ENUM (
     'available',
     'in_use',
-    'maintenance',
-    'retired'
+    'under_maintenance',
+    'decommissioned'
 );
+
+CREATE TYPE equipment_type AS ENUM (
+    'desktop', 'notebook', 'monitor', 'keyboard', 'mouse'
+);
+
+-- Siglas de estado são um padrão oficial do IBGE e são escritas em maiúsculas em qualquer lugar.
 
 CREATE TYPE uf AS ENUM (
     'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF',
@@ -42,9 +44,9 @@ CREATE TABLE person (
 CREATE TABLE equipment (
     id uuid PRIMARY KEY,
     person_id uuid REFERENCES person(id) ON DELETE SET NULL,
-    type varchar(20) NOT NULL,
+    type equipment_type NOT NULL,
     brand varchar(60) NOT NULL,
     serial_number varchar(44) NOT NULL UNIQUE,
-    status status_equipment NOT NULL DEFAULT 'available',
+    status equipment_status NOT NULL DEFAULT 'available',
     created_at timestamptz NOT NULL DEFAULT now()
 );

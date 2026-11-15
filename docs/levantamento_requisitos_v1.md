@@ -28,7 +28,7 @@ A versão 1 (v1) da API cobre três domínios principais:
 
 ### 3.1 Diagrama UML
 
-![Diagrama UML do banco de dados](/home/rhuan/.gemini/antigravity/brain/7a0b2b07-dc6a-4fd6-b382-2e0fedff5d59/uml_db.png)
+![Diagrama UML do banco de dados](/docs/uml_db.png)
 
 ### 3.2 Entidade: `enterprise` (Empresa)
 
@@ -45,7 +45,7 @@ Representa uma organização cadastrada no sistema.
 | `complement`   | varchar   | —                | Complemento do endereço (opcional) |
 | `neighborhood` | varchar   | NOT NULL         | Bairro                             |
 | `city`         | varchar   | NOT NULL         | Cidade                             |
-| `state`        | varchar   | NOT NULL         | Estado (UF)                        |
+| `state`        | uf (Enum) | NOT NULL         | Estado (UF)                        |
 | `created_at`   | timestamp | —                | Data/hora de criação do registro   |
 
 > [!NOTE]
@@ -82,14 +82,13 @@ Representa um equipamento de TI associado a uma pessoa.
 
 #### `equipment_type` — Tipo de Equipamento
 
-Os valores possíveis deste enum devem representar categorias de hardware de TI, como:
+Os valores possíveis deste enum devem representar categorias de hardware de TI:
 
-- `NOTEBOOK`
-- `DESKTOP`
-- `MONITOR`
-- `TECLADO`
-- `MOUSE`
-- _(a definir conforme necessidade do negócio)_
+- `notebook`
+- `desktop`
+- `monitor`
+- `keyboard`
+- `mouse`
 
 #### `equipment_status` — Status do Equipamento
 
@@ -99,7 +98,15 @@ Os valores possíveis deste enum controlam o ciclo de vida do equipamento:
 - `in_use` — Em uso por uma pessoa
 - `under_maintenance` — Em manutenção
 - `decommissioned` — Desativado/descartado
-- _(a definir conforme necessidade do negócio)_
+
+#### `uf` — Unidade Federativa
+
+Siglas de estado são um padrão oficial do IBGE e são escritas em maiúsculas em qualquer lugar. Por isso o campo `state` da empresa não é texto livre: ele usa o enum `uf`, restrito às 27 siglas oficiais.
+
+- `AC`, `AL`, `AP`, `AM`, `BA`, `CE`, `DF`
+- `ES`, `GO`, `MA`, `MT`, `MS`, `MG`, `PA`
+- `PB`, `PR`, `PE`, `PI`, `RJ`, `RN`, `RS`
+- `RO`, `RR`, `SC`, `SP`, `SE`, `TO`
 
 ### 3.6 Relacionamentos
 
@@ -115,7 +122,7 @@ erDiagram
         varchar complement
         varchar neighborhood
         varchar city
-        varchar state
+        enum state
         timestamp created_at
     }
 
@@ -148,7 +155,7 @@ erDiagram
 
 ### 4.1 Diagrama de Rotas
 
-![Diagrama de Rotas v1](/home/rhuan/.gemini/antigravity/brain/7a0b2b07-dc6a-4fd6-b382-2e0fedff5d59/routes_v1.png)
+![Diagrama de Rotas v1](/docs/routes_v1.png)
 
 ### 4.2 Módulo: Enterprises
 
@@ -310,6 +317,7 @@ Base path: `/equipments`
 | **CEP**              | Código de Endereçamento Postal                                                              |
 | **equipment_type**   | Enum que define a categoria do equipamento (ex.: Notebook, Desktop)                         |
 | **equipment_status** | Enum que define o estado atual do equipamento (ex.: disponível, em uso)                     |
+| **UF**               | Unidade Federativa — sigla oficial do IBGE, sempre em maiúsculas (ex.: SP, RJ, DF)          |
 | **REST**             | Representational State Transfer — estilo arquitetural para APIs web                         |
 | **PK**               | Primary Key — chave primária da tabela                                                      |
 | **FK**               | Foreign Key — chave estrangeira referenciando outra tabela                                  |
