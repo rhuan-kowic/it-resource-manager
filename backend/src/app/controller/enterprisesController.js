@@ -1,4 +1,5 @@
 import { pool } from "../../db/database.js";
+import { ApiError } from "../../utils/apiError.js";
 import { CNPJ } from "../../utils/cnpj.js";
 import { isValidUUID } from "../../utils/uuid.js";
 
@@ -20,29 +21,22 @@ class EnterprisesController {
   }
 
   async show(req, res) {
-    try {
-      const id = req.params.id.toString();
+    const id = req.params.id;
 
-      if (!id || id.trim() === "")
-        return res.status(400).json({ error: "O parâmetro ID é obrigatório." });
-
-      if (!isValidUUID(id)) {
-        return res.status(400).json({ error: "Campo UUID inválido." })
-      }
-
-      const result = await pool.query(
-        `SELECT * FROM enterprise WHERE "id" = $1;`,
-        [id],
-      );
-
-      if (result.rows.length === 0)
-        return res.status(404).json({ error: "Empresa não encontrada." });
-
-      return res.status(200).json(result.rows[0]);
-    } catch (err) {
-      console.error("Erro no metodo show (enterprise): ", err.message);
-      return res.status(500).json({ error: "Erro interno no servidor." });
+    if (!isValidUUID(id)) {
+      throw new ApiError("Campo UUID inválido.", 400);
     }
+
+    const result = await pool.query(
+      `SELECT * FROM enterprise WHERE "id" = $1;`,
+      [id],
+    );
+
+    if (result.rows.length === 0) {
+      throw new ApiError("Empresa não encontrada.", 404);
+    }
+
+    return res.status(200).json(result.rows[0]);
   }
 
   async create(req, res) {
