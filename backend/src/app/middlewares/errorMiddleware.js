@@ -1,6 +1,9 @@
 import { ApiError } from "../../utils/apiError.js";
 
 export const errorMiddleware = (err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    err = new ApiError("Dados inválidos, verifique os campos enviados.", 400);
+  }
   if (err.code === "23505") {
     const constraint = err.constraint;
     const messages = {
