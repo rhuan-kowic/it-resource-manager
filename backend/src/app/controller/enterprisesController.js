@@ -2,6 +2,7 @@ import { pool } from "../../db/database.js";
 import { ApiError } from "../../utils/apiError.js";
 import { CNPJ } from "../../utils/cnpj.js";
 import { isValidUUID } from "../../utils/uuid.js";
+import { isValidCEP, isValidString } from "../../utils/isValid.js";
 
 const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF',
   'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
@@ -35,22 +36,26 @@ class EnterprisesController {
   }
 
   async create(req, res) {
+    if (!req.body) {
+      throw new ApiError("Corpo da requisição vazio.", 400);
+    }
+
     const { name, cnpj, cep, street, number, complement, neighborhood, city, state } =
       req.body;
 
-    if (!cnpj || !CNPJ.isValid(cnpj.trim())) {
+    if (!cnpj || !CNPJ.isValid(String(cnpj).trim())) {
       throw new ApiError("Campo CNPJ inválido", 400);
     }
 
-    if (!name || name.trim().length < 3) {
+    if (!isValidString(name, 3)) {
       throw new ApiError("Campo name inválido (mínimo 3 caracteres)", 400);
     }
 
-    if (!cep || cep.trim().length !== 9) {
-      throw new ApiError("Campo CEP inválido", 400);
+    if (!isValidCEP(String(cep).trim())) {
+      throw new ApiError("Campo CEP inválido (formato: 99999-999 ou 99999999)", 400);
     }
 
-    if (!street || street.trim().length < 3) {
+    if (!isValidString(street, 3)) {
       throw new ApiError("Campo street inválido", 400);
     }
 
@@ -58,22 +63,22 @@ class EnterprisesController {
       throw new ApiError("Campo number inválido", 400);
     }
 
-    if (!neighborhood || neighborhood.trim().length < 3) {
+    if (!isValidString(neighborhood, 3)) {
       throw new ApiError("Campo neighborhood inválido", 400);
     }
-    if (!city || city.trim().length < 3) {
+    if (!isValidString(city, 3)) {
       throw new ApiError("Campo city inválido", 400);
     }
 
-    if (!state || !states.includes(state.trim().toUpperCase())) {
+    if (!isValidString(state, 2) || !states.includes(state.trim().toUpperCase())) {
       throw new ApiError("Campo state inválido", 400);
     }
 
     const uuid = crypto.randomUUID();
     const cleanedCNPJ = CNPJ.removeMascaraCNPJ(cnpj);
-    const cleanedCEP = cep.replace("-", "").trim();
+    const cleanedCEP = String(cep).replace("-", "").trim();
     const cleanComplement =
-      complement && complement.trim() !== "" ? complement.trim() : null;
+      complement && String(complement).trim() !== "" ? String(complement).trim() : null;
 
     const query =
       "INSERT INTO enterprise (id, name, cnpj, cep, street, number, complement, neighborhood, city, state) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;";
@@ -115,6 +120,10 @@ class EnterprisesController {
   }
 
   async update(req, res) {
+    if (!req.body) {
+      throw new ApiError("Corpo da requisição vazio.", 400);
+    }
+
     const { id } = req.params;
     const { name, cep, street, number, complement, neighborhood } = req.body;
 
@@ -122,15 +131,15 @@ class EnterprisesController {
       throw new ApiError("Campo UUID inválido.", 400);
     }
 
-    if (!name || name.trim().length < 3) {
+    if (!isValidString(name, 3)) {
       throw new ApiError("Campo name inválido (mínimo 3 caracteres)", 400);
     }
 
-    if (!cep || cep.trim().length !== 9) {
-      throw new ApiError("Campo CEP inválido", 400);
+    if (!isValidCEP(String(cep).trim())) {
+      throw new ApiError("Campo CEP inválido (formato: 99999-999 ou 99999999)", 400);
     }
 
-    if (!street || street.trim().length < 3) {
+    if (!isValidString(street, 3)) {
       throw new ApiError("Campo street inválido", 400);
     }
 
@@ -138,13 +147,13 @@ class EnterprisesController {
       throw new ApiError("Campo number inválido", 400);
     }
 
-    if (!neighborhood || neighborhood.trim().length < 3) {
+    if (!isValidString(neighborhood, 3)) {
       throw new ApiError("Campo neighborhood inválido", 400);
     }
 
-    const cleanedCEP = cep.replace("-", "").trim();
+    const cleanedCEP = String(cep).replace("-", "").trim();
     const cleanComplement =
-      complement && complement.trim() !== "" ? complement.trim() : null;
+      complement && String(complement).trim() !== "" ? String(complement).trim() : null;
 
     const query = `
       UPDATE enterprise 
